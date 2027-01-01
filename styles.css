@@ -29,7 +29,7 @@ button { cursor: pointer; }
 .barre nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; color: var(--doux); text-decoration: none; font-weight: 600; white-space: nowrap; }
 .barre nav a:hover { color: var(--toile); } .barre nav a[aria-current] { color: var(--toile); background: var(--fauteuil); }
 .barre nav svg { display: none; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.langue { margin-left: auto; min-width: 48px; padding-inline: 10px; } @media (min-width: 900px) { .barre .langue + .compte { margin-left: -14px; } } @media (max-width: 899px) { .barre .langue + .compte { margin-left: 8px; } }
+.langue { margin-left: auto; flex: 0 0 auto; cursor: pointer; } .langue option { background: var(--salle); color: var(--toile); } @media (min-width: 900px) { .barre .langue + .compte { margin-left: -14px; } } @media (max-width: 899px) { .barre .langue + .compte { margin-left: 8px; } }
 .compte { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .compte.la { border-color: var(--or); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; border-radius: 8px; border: 1px solid #6b5057; background: transparent; font-weight: 600; text-decoration: none; cursor: pointer; }
@@ -142,3 +142,13 @@ dialog { border: 1px solid var(--trait); background: var(--salle); color: var(--
 .resume.attend { min-height: 5em; }
 @media (min-width: 861px) { .lettres { flex-wrap: nowrap; gap: 2px; } .lettres button { flex: 1 1 0; min-width: 0; padding: 0; } .lettres button:first-child { flex: 0 0 auto; padding: 0 12px; } }
 @media (max-width: 860px) { .lettres { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--bord)); padding-inline: var(--bord); } .lettres button { min-width: 44px; } }
+
+/* Recherche par description */
+.h-cherche { display: flex; gap: 8px; margin: 0 0 18px; } .h-cherche .btn, .compte { white-space: nowrap; flex-shrink: 0; } .h-cherche input { flex: 1 1 auto; min-width: 0; min-height: 52px; padding: 0 16px; border: 1px solid #6b5057; border-radius: 10px; background: var(--salle); color: var(--toile); } .h-cherche input::placeholder { color: var(--doux); opacity: 1; text-overflow: ellipsis; }
+.trouvailles section { margin-top: 18px; } .trouvailles section + section { margin-top: 38px; } .trouvailles h2 { margin-bottom: 14px; }
+.proches { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.proches a { display: grid; grid-template-columns: 92px 1fr; gap: 14px; height: 100%; padding: 12px; border-radius: 12px; background: var(--salle); text-decoration: none; } .proches a:hover { background: var(--fauteuil); }
+.proches a > span:last-child { min-width: 0; } .proches b { display: block; font-size: 1.1rem; line-height: 1.25; } .proches small { display: block; margin: 3px 0 6px; color: var(--doux); font-size: .88rem; }
+.extrait { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: .93rem; line-height: 1.45; }
+select.langue { appearance: none; width: 50px; min-width: 0; padding: 0; text-align: center; text-align-last: center; background-image: none; }
+@media (max-width: 480px) { .barre { gap: 8px; } .barre .langue + .compte { margin-left: 0; padding-inline: 13px; } }

@@ -38,7 +38,7 @@
       <a href="#/rankings" data-nav="rankings"><svg viewBox="0 0 24 24"><path d="M4 20v-7h5v7M9.500 20V5h5v15M15 20v-10h5v10"/></svg><span data-t>Rankings</span></a>
       <a href="#/library" data-nav="library"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.500L6 20z"/></svg><span data-t>My library</span></a>
     </nav>
-    <button class="btn langue" id="langue" type="button">FR</button>
+    <select class="btn langue" id="langue" aria-label="Language" data-t-aria><option value="en" lang="en" title="English">EN</option><option value="fr" lang="fr" title="Français">FR</option><option value="vi" lang="vi" title="Tiếng Việt">VI</option></select>
     <button class="btn compte" id="compte" type="button">Sign in</button>
   </header>
   <main id="vue" tabindex="-1"><p class="attente" data-t>Dimming the lights…</p></main>
@@ -52,6 +52,7 @@
   <div id="annonce" role="status" aria-live="polite"></div>
   <noscript><p class="attente">Cinephile needs JavaScript to show its films.</p></noscript>
   <script src="i18n.js"></script>
+  <script src="recherche.js"></script>
   <script src="compte.js"></script>
   <script src="app.js"></script>
 </body>

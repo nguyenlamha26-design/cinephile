@@ -19,13 +19,13 @@ globalThis.Recherche = (() => {
   // Mots d'un texte : en vietnamien, aussi les paires de syllabes (« sao hoa »), car une syllabe seule veut rarement dire quelque chose.
   function mots(texte, langue) {
     const l = net(texte).split(' ').filter(Boolean), o = [];
-    l.forEach((m, i) => { if (!STOP[langue].has(m) && (m.length > 1 || /\d/.test(m))) o.push(racine[langue](m)); if (langue === 'vi' && l[i + 1]) o.push(m + '_' + l[i + 1]); });
+    l.forEach((m, i) => { if (!STOP[langue].has(m) && (m.length > 1 || /\d/.test(m))) o.push(racine[langue](m)); if (langue === 'vi' && l[i + 1] && !(STOP.vi.has(m) && STOP.vi.has(l[i + 1]))) o.push(m + '_' + l[i + 1]); });
     return o;
   }
   const coder = (carte, min = 1) => Object.fromEntries([...carte].filter(([, l]) => l.length >= min).map(([m, l]) => { let p = 0; return [m, l.map((n) => { const d = n - p; p = n; return d.toString(36); }).join(' ')]; }));
   function construire(textes, langue) {
     const c = new Map(); textes.forEach((t, n) => { if (t) for (const m of new Set(mots(t, langue))) { const l = c.get(m); if (l) l.push(n); else c.set(m, [n]); } });
-    for (const [m, l] of c) if (m.includes('_') && l.length < 2) c.delete(m);
+    for (const [m, l] of c) if (m.includes('_') && l.length < 3) c.delete(m);
     return { n: textes.length, mots: coder(c) };
   }
   // Mots-clés TMDB : l'expression entière (« time_travel ») et ses mots.
@@ -241,7 +241,7 @@ indian, bollywood; indien, indienne, bollywood; ấn độ; l:hi`.trim().split('
     return { en: liste(en), cles: [...new Set(liste(en).map((x) => mots(x, 'en').join('_')).filter(Boolean))], decl: [...new Set([...liste(en), ...liste(fr)].map(net))], vi: liste(vi), effet };
   });
 
-  const langueDe = (q) => (/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q.normalize('NFC').replace(/[âêô]/gi, '')) ? 'vi' : (() => { const m = net(q).split(' '), n = (l) => m.filter((x) => STOP[l].has(x)).length / m.length; const s = [['en', n('en')], ['fr', n('fr') + (/[àâçéèêëîïôûùœ]/i.test(q) ? 0.3 : 0)], ['vi', n('vi') * 0.8]].sort((a, b) => b[1] - a[1]); return s[0][1] > 0.15 ? s[0][0] : null; })());
+  const langueDe = (q, page) => (/[áãóòõíìĩúũýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q.normalize('NFC').replace(/[âêô]/gi, '')) ? 'vi' : (() => { const m = net(q).split(' '), n = (l) => m.filter((x) => STOP[l].has(x)).length / m.length; const s = [['en', n('en') + (page === 'en' ? 0.1 : 0)], ['fr', n('fr') + (/[àâçéèêëîïôûùœ]/i.test(q) ? 0.3 : 0) + (page === 'fr' ? 0.1 : 0)], ['vi', n('vi') * 0.8 + (page === 'vi' ? 0.1 : 0)]].sort((a, b) => b[1] - a[1]); return s[0][1] > 0.15 ? s[0][0] : null; })());
 
   const cache = new WeakMap();
   const decoder = (idx, mot) => { if (!idx || !Object.hasOwn(idx.mots, mot)) return null; let c = cache.get(idx); if (!c) cache.set(idx, c = new Map()); let l = c.get(mot); if (!l) { let p = 0; c.set(mot, l = idx.mots[mot].split(' ').map((d) => (p += parseInt(d, 36)))); } return l; };
@@ -251,8 +251,9 @@ indian, bollywood; indien, indienne, bollywood; ấn độ; l:hi`.trim().split('
 
   // question : texte libre. index : { cles, en, fr, vi } (ceux qui sont chargés). films : dans l'ordre de l'index, avec y, g, l, n, cleTout.
   // Rend [numéro du film, score, part des idées retrouvées], du meilleur au moins bon.
-  function chercher(question, langue, index, films) {
-    const lg = langueDe(question) || langue, brut = ' ' + question.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ', plat = ' ' + net(question) + ' ', N = films.length;
+  const REGLAGES = { base: 0.3, puissance: 1, renom: 1 };
+  function chercher(question, langue, index, films, reglages = REGLAGES) {
+    const lg = langueDe(question, langue) || langue, brut = ' ' + question.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ', plat = ' ' + net(question) + ' ', N = films.length;
     const jetons = net(question).split(' ').filter(Boolean), groupeDe = new Array(jetons.length).fill(-1), groupes = [], effets = { g: new Set(), l: new Set() };
     const placer = (idee, phrase) => { const p = phrase.split(' '); for (let i = 0; i + p.length <= jetons.length; i++) if (p.every((m, k) => jetons[i + k] === m)) {
       let g = groupeDe.slice(i, i + p.length).find((x) => x >= 0); if (g === undefined) { g = groupes.length; groupes.push({ idees: new Set(), exacts: [], jetons: new Set() }); }
@@ -288,7 +289,7 @@ indian, bollywood; indien, indienne, bollywood; ấn độ; l:hi`.trim().split('
     }
     const o = [];
     for (let n = 0; n < N; n++) {
-      if (!score[n]) continue; const f = films[n], part = total ? couvre[n] / total : 0; let s = score[n] * (0.3 + part) * (1 + 0.12 * Math.log10(1 + (f.n || 0)));
+      if (!score[n]) continue; const f = films[n], part = total ? couvre[n] / total : 0; let s = score[n] * (reglages.base + part) ** reglages.puissance * (1 + reglages.renom * Math.log10(1 + (f.n || 0)) ** 2);
       if (annees) s *= f.y >= annees[0] && f.y <= annees[1] ? 1.5 : 0.5;
       for (const g of effets.g) s *= f.g?.includes(g) ? 1.25 : 0.7; for (const l of effets.l) s *= (f.l || 'en') === l ? 1.8 : 0.4;
       o.push([n, s, part]);

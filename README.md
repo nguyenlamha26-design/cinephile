@@ -27,5 +27,6 @@ git push cinephile "$(git commit-tree HEAD:cinephile -p cinephile/main -m 'Messa
 
 - Données TMDB : usage non commercial, mention obligatoire en bas de page. Plateformes : JustWatch.
 - Environ 10 000 films (`CIBLE` dans `outils/maj-films.mjs`). `films.json` est un index léger ; les résumés sont dans `fiches/`, créé par l'outil et absent de git. En local : `node outils/maj-films.mjs` avant d'ouvrir le site.
+- Langues : anglais, français, vietnamien (`i18n.js`). Recherche par description : `recherche.js` (racines de mots, idées dans les trois langues, mots-clés TMDB) ; index dans `recherche/`, créé par l'outil et absent de git.
 - Le catalogue du jour est gardé dans la branche `donnees` ; en cas de panne, celui de la veille reste en ligne.
 - Import Preciosa : fichier de sauvegarde JSON, note sur 10 divisée par deux, séries ignorées.

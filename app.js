@@ -5,10 +5,10 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const L = I18N.L, FR = I18N.langue === 'fr', LOC = FR ? 'fr-CA' : 'en-CA'; // L('texte anglais') : voir i18n.js
+  const L = I18N.L, LG = I18N.langue, FR = LG === 'fr', VN = LG === 'vi', LOC = { en: 'en-CA', fr: 'fr-CA', vi: 'vi-VN' }[LG]; // L('texte anglais') : voir i18n.js
   const nb = (n) => Number(n).toLocaleString(LOC), n1 = (n) => Number(n).toLocaleString(LOC, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const pl = (n, mot, mots = mot + 's') => `${nb(n)} ${L((FR ? n < 2 : n === 1) ? mot : mots)}`;
-  const duree = (m) => (m ? (m >= 60 ? FR ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}` : `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'm' : ''}` : FR ? `${m} min` : `${m}m`) : '');
+  const duree = (m) => (m ? VN ? [m >= 60 && `${Math.floor(m / 60)} giờ`, m % 60 && `${m % 60} phút`].filter(Boolean).join(' ') : (m >= 60 ? FR ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}` : `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'm' : ''}` : FR ? `${m} min` : `${m}m`) : '');
   const jour = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const vue = $('#vue'), fiche = $('#fiche'), boite = $('#boite');
 
@@ -16,9 +16,9 @@
   try { const r = await fetch('films.json', { cache: 'no-cache' }); if (!r.ok) throw 0; data = await r.json(); } catch {
     vue.innerHTML = `<div class="vide"><h1>${L('The reel snapped')}</h1><p>${L('The film list could not be loaded. Check your connection, then try again.')}</p><button class="btn plein" onclick="location.reload()">${L('Try again')}</button></div>`; return;
   }
-  const fr = FR ? await fetch('films.fr.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  const fr = LG !== 'en' ? await fetch(`films.${LG}.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
   if (fr) for (const f of data.films) { const x = fr.films?.[f.id]; if (!x) continue; if (x.t) { f.alt = [f.t, ...(f.alt || [])]; f.t = x.t; } if (x.p) f.p = x.p; }
-  const sg = (s) => (FR ? I18N.SAGAS[s] || fr?.sagas?.[s] || s : s), gl = (g) => L(g);
+  const sg = (s) => ((FR && I18N.SAGAS[s]) || fr?.sagas?.[s] || s), gl = (g) => L(g);
   const films = data.films, parId = new Map(films.map((f) => [String(f.id), f]));
   const aNotes = films.some((f) => f.v), aOffres = films.some((f) => f.w?.length);
   // Note pondérée : un film peu voté est ramené vers la moyenne, pour que le classement ne soit pas faussé par trois votes.
@@ -26,7 +26,7 @@
   // TMDB liste chaque formule à part (« Netflix Standard with Ads », « Crave Amazon Channel ») : on les regroupe par service.
   const service = (w) => w.replace(/\s+(Amazon|Apple TV) Channel\s*$/i, '').replace(/\s+(Standard |Basic )?with Ads$/i, '').replace(/^Paramount(\+| Plus).*/, 'Paramount+').replace(/^(Club )?Illico\+?$/i, 'Illico+').replace(/^Disney Plus$/, 'Disney+').replace(/^Amazon Prime Video$/, 'Prime Video').replace(/^Crave en Fran[cç]ais$/i, 'Crave');
   // Ordre alphabétique comme en bibliothèque : l'article du début ne compte pas (« The Matrix » est à M, « Le Parrain » à P).
-  const ordre = new Intl.Collator(FR ? 'fr' : 'en', { numeric: true, sensitivity: 'base' });
+  const ordre = new Intl.Collator(LG, { numeric: true, sensitivity: 'base' });
   const sansArticle = (t) => String(t).replace(FR ? /^(?:(?:the|les?|la|une?)\s+|l['’]\s*)(?=\S)/i : /^(?:the|an?)\s+(?=\S)/i, '').replace(/^[^\p{L}\p{N}]+/u, '') || String(t);
   const initiale = (t) => { const c = norm(t).replace(/^œ/, 'o').replace(/^æ/, 'a')[0] || ''; return c >= 'a' && c <= 'z' ? c.toUpperCase() : '#'; };
   const ranger = (l, titre) => l.map((x) => { const t = sansArticle(titre(x)); return [x, t, initiale(t)]; }).sort((x, y) => (y[2] === '#') - (x[2] === '#') || ordre.compare(x[1], y[1])).map((x) => x[0]);
@@ -136,34 +136,39 @@
       const suite = suitesSagas(18), moi = pourMoi(18), voir = miens('want').sort((x, y) => y.e.m - x.e.m).slice(0, 18).map((x) => x.f);
       vue.innerHTML = `<section class="heros"><div class="mur" aria-hidden="true">${murs.map((f) => affiche(f, 'w185')).join('')}</div>
         <div class="h-in"><h1>${L('What are we watching tonight?')}</h1><p>${L('Say what you’re in the mood for. Cinephile picks from {0} films.', nb(films.length))}</p>
+        <form class="h-cherche" role="search"><input type="search" name="q" maxlength="300" enterkeyhint="search" autocomplete="off" aria-label="${L('Title, actor, or describe the film')}" placeholder="${L('Describe it: a thief who enters people’s dreams')}"><button class="btn plein" type="submit">${L('Search')}</button></form>
         <div class="puces">${Object.entries(HUMEURS).map(([k, [t]]) => `<button class="puce-b" type="button" data-humeur="${k}">${t}</button>`).join('')}</div>
         <a class="lien" href="#/pick">${L('Choose by length, era or where it streams')}</a></div></section>
         ${rangee(L('Picked for your taste'), moi, ['#/pick', L('Pick for me')])}${rangee(L('Next in your franchises'), suite, ['#/library/franchises', L('See progress')])}${rangee(L('On your watchlist'), voir, ['#/library/watchlist', L('See all')])}
         ${rangee(L('New and recent'), recents, ['#/browse?sort=new', L('See all')])}
         ${aNotes ? rangee(L('Top rated'), classer('rated').slice(0, 18), ['#/rankings', L('Full ranking')]) : rangee(L('Most iconic'), classer('iconic').slice(0, 18), ['#/rankings', L('Full ranking')])}
         <section class="rangee"><div class="tete"><h2>${L('Legendary franchises')}</h2><a href="#/franchises">${L('All {0}', sagas.size)}</a></div><div class="grille-s">${[...sagas].sort((x, y) => force(y[1]) - force(x[1])).slice(0, 8).map(carteSaga).join('')}</div></section>`;
+      $('.h-cherche').onsubmit = (e) => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) location.hash = '#/browse?q=' + encodeURIComponent(q); };
     },
 
     browse: (_, q) => {
       const f = { q: q.get('q') || '', genre: q.get('genre') || '', era: q.get('era') || 'any', on: q.get('on') || '', sort: TRIS[q.get('sort')] ? q.get('sort') : 'az' }; let lettre = /^[A-Z#]$/.test(q.get('l') || '') ? q.get('l') : '';
-      vue.innerHTML = `<h1>${L('Browse films')}</h1><form class="filtres" role="search"><label class="cherche"><span class="cache">${L('Search')}</span><input type="search" name="q" value="${esc(f.q)}" placeholder="${L('Title, director, actor or franchise')}" autocomplete="off"></label>
+      vue.innerHTML = `<h1>${L('Browse films')}</h1><form class="filtres" role="search"><label class="cherche"><span class="cache">${L('Search')}</span><input type="search" name="q" value="${esc(f.q)}" placeholder="${L('Title, actor, or describe the film')}" maxlength="300" enterkeyhint="search" autocomplete="off"></label>
         <label><span>${L('Genre')}</span><select name="genre"><option value="">${L('All genres')}</option>${genres.map((g) => `<option value="${esc(g)}"${g === f.genre ? ' selected' : ''}>${esc(gl(g))}</option>`).join('')}</select></label>
         <label><span>${L('Era')}</span><select name="era">${Object.entries(EPOQUES).map(([k, [t]]) => `<option value="${k}"${k === f.era ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         ${aOffres ? `<label><span>${L('Streaming on')}</span><select name="on"><option value="">${L('Anywhere')}</option>${plateformes.map((g) => `<option${g === f.on ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></label>` : ''}
         <label><span>${L('Sort by')}</span><select name="sort">${Object.entries(TRIS).filter(([k]) => aNotes || !['popular', 'rated'].includes(k)).map(([k, [t]]) => `<option value="${k}"${k === f.sort ? ' selected' : ''}>${t}</option>`).join('')}</select></label></form><div class="lettres" role="group" aria-label="${L('First letter')}"></div><p class="compte-r" role="status"></p><div class="grille"></div>`;
-      const form = $('.filtres'), barre = $('.lettres'), maj = () => {
+      const form = $('.filtres'), barre = $('.lettres'); let tour = 0; const maj = () => { const moi = ++tour;
         const d = Object.fromEntries(new FormData(form)), mots = norm(d.q).split(' ').filter(Boolean), ph = norm(d.q);
-        let l = classer(d.sort).filter((x) => mots.every((m) => x.cleTout.includes(m)) && (!d.genre || x.g.includes(d.genre)) && EPOQUES[d.era][1](x) && (!d.on || x.w?.includes(d.on)));
+        const garde = (x) => (!d.genre || x.g.includes(d.genre)) && EPOQUES[d.era][1](x) && (!d.on || x.w?.includes(d.on)); let l = classer(d.sort).filter((x) => mots.every((m) => x.cleTout.includes(m)) && garde(x));
         if (ph) l = l.map((x, i) => [x, (x.cle.startsWith(ph) ? 0 : (' ' + x.cle).includes(' ' + ph) ? 1 : 2) * 1e5 + i]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
+        const url = () => { const u = new URLSearchParams(Object.entries(d).filter(([k, v]) => v && v !== 'any' && !(k === 'sort' && v === 'az'))); if (lettre) u.set('l', lettre); history.replaceState(history.state, '', '#/browse' + (u.size ? '?' + u : '')); routeVue = location.hash; };
+        // Une phrase, ou un mot introuvable : on cherche dans les histoires.
+        if (ph && (Recherche.decrit(d.q) || !l.length)) { lettre = ''; barre.hidden = true; url(); decrire(d.q, l.filter((x) => (' ' + x.cle + ' ').includes(' ' + ph + ' ')), garde, () => moi === tour && form.isConnected); return; }
+        { const z = $('.trouvailles'); if (z) { const n = document.createElement('div'); n.className = 'grille'; z.replaceWith(n); } }
         const az = d.sort === 'az', la = new Set(az ? l.map((x) => x.ini) : []); if (!az || !la.has(lettre)) lettre = '';
         barre.hidden = !az || la.size < 2; barre.innerHTML = ['', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => `<button type="button" data-lettre="${c}" aria-pressed="${c === lettre}"${c && !la.has(c) ? ' disabled' : ''}${c === '#' ? ` aria-label="${L('Numbers and symbols')}"` : ''}>${c || L('All')}</button>`).join('');
         if (lettre) l = l.filter((x) => x.ini === lettre);
         $('.compte-r').textContent = l.length ? pl(l.length, 'film') : '';
         grille($('.grille'), l, `<div class="vide"><h2>${L('No film matches')}</h2><p>${L('Try fewer filters. If the film isn’t here yet, you can still add it to your library.')}</p><button class="btn plein" type="button" data-ajout="${esc(d.q)}">${L('Add it myself')}</button></div>`, az && !ph && !lettre);
-        const u = new URLSearchParams(Object.entries(d).filter(([k, v]) => v && v !== 'any' && !(k === 'sort' && v === 'az'))); if (lettre) u.set('l', lettre);
-        history.replaceState(history.state, '', '#/browse' + (u.size ? '?' + u : '')); routeVue = location.hash;
+        url();
       };
-      let t; form.oninput = (e) => { clearTimeout(t); t = setTimeout(maj, e.target.name === 'q' ? 120 : 0); }; form.onsubmit = (e) => { e.preventDefault(); maj(); document.activeElement.blur(); };
+      let t; form.oninput = (e) => { clearTimeout(t); t = setTimeout(maj, e.target.name === 'q' ? 220 : 0); }; form.onsubmit = (e) => { e.preventDefault(); maj(); document.activeElement.blur(); };
       barre.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lettre = b.dataset.lettre; const x = barre.scrollLeft; maj(); barre.scrollLeft = x; $(`[data-lettre="${lettre}"]`, barre).focus({ preventScroll: true }); };
       maj(); $('[aria-pressed=true]', barre)?.scrollIntoView({ block: 'nearest', inline: 'center' });
     },
@@ -265,7 +270,31 @@
     const barres = (titre, l) => { const m = Math.max(...l.map((x) => x[1]), 1); return l.length ? `<section class="graphe"><h2>${titre}</h2><dl>${l.map(([k, n]) => `<div><dt>${esc(k)}</dt><dd><i style="width:${(n / m) * 100}%"></i><span>${n}</span></dd></div>`).join('')}</dl></section>` : ''; };
     const haut = (cle, n) => compter(cle).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, n), an = String(new Date().getFullYear());
     c.innerHTML = `<dl class="chiffres"><div><dt>${L('Films watched')}</dt><dd>${nb(vus.length)}</dd></div><div><dt>${L('Hours in front of the screen')}</dt><dd>${nb(Math.round(minutes / 60))}</dd></div><div><dt>${L('Average rating')}</dt><dd>${notees.length ? n1(moy) : '–'}</dd></div><div><dt>${L('Watched in {0}', an)}</dt><dd>${vus.filter((x) => x.e.d?.startsWith(an)).length}</dd></div></dl>
-      <div class="graphes">${notees.length ? barres(L('My ratings'), [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((r) => [`${nb(r)} ★`, notees.filter((x) => x.e.r === r).length])) : ''}${barres(L('Genres'), haut((f) => f.g.map(gl), 8))}${barres(L('Decades'), compter((f) => [f.y && FR ? `Années ${deca(f)}` : `${deca(f)}s`]).sort((x, y) => y[0].localeCompare(x[0])))}${barres(L('Directors'), haut((f) => f.dir || [], 8))}</div>`;
+      <div class="graphes">${notees.length ? barres(L('My ratings'), [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((r) => [`${nb(r)} ★`, notees.filter((x) => x.e.r === r).length])) : ''}${barres(L('Genres'), haut((f) => f.g.map(gl), 8))}${barres(L('Decades'), compter((f) => [f.y && FR ? `Années ${deca(f)}` : VN ? `Thập niên ${deca(f)}` : `${deca(f)}s`]).sort((x, y) => y[0].localeCompare(x[0])))}${barres(L('Directors'), haut((f) => f.dir || [], 8))}</div>`;
+  }
+
+  // ---------- Recherche par description ----------
+  // Les index (environ 1 Mo) ne sont chargés que si l'on décrit un film. Voir recherche.js.
+  const index = {}, attendus = {};
+  const chargerIndex = (n) => (attendus[n] ??= fetch(`recherche/${n}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((j) => { if (j.n === films.length) index[n] = j; }).catch(() => { delete attendus[n]; }));
+  // Titre mal tapé (« incepton ») : chaque mot doit être à une lettre près d'un mot du titre.
+  const voisin = (a, b) => { if (a === b) return true; if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; let x = a.slice(i), y = b.slice(i); return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2)); };
+  const presque = (q) => { const m = norm(q).split(' '); return m.length > 4 ? [] : films.filter((f) => { const t = f.cleTout.split(' '); return m.every((x) => t.some((y) => voisin(x, y))); }).sort((x, y) => (y.n || 0) - (x.n || 0)).slice(0, 12); };
+  async function decrire(q, exacts, garde, actuel) {
+    const g = $('.grille, .trouvailles'), c = $('.compte-r'), langues = [...new Set(['cles', 'en', LG, Recherche.langueDe(q, LG)].filter(Boolean))];
+    if (langues.some((n) => !index[n])) { c.textContent = L('Looking through the stories…'); await Promise.all(langues.map(chargerIndex)); if (!actuel()) return; }
+    const flous = exacts.length ? [] : presque(q).filter(garde), deja = new Set([...exacts, ...flous]);
+    let r = index.en ? Recherche.chercher(q, LG, index, films).filter(([n]) => garde(films[n]) && !deja.has(films[n])) : [];
+    if (r.length) { const haut = r[0][1]; r = r.filter((x) => x[1] >= haut * 0.3).slice(0, 48); } const l = r.map((x) => films[x[0]]);
+    // Un mot seul corrigé (« incepton ») : inutile d'ajouter des films au hasard.
+    const haut = flous.length && !Recherche.decrit(q) ? [] : l.slice(0, 6), reste = haut.length ? l.slice(6) : [], total = deja.size + haut.length + reste.length;
+    c.textContent = '';
+    const bloc = (t, x) => (x.length ? `<section><h2>${t}</h2><div class="grille">${x.slice(0, 60).map((f) => carte(f)).join('')}</div></section>` : '');
+    const z = document.createElement('div'); z.className = total ? 'trouvailles' : 'grille';
+    z.innerHTML = total ? `${bloc(L('Matching titles'), exacts)}${bloc(L('Did you mean…'), flous)}${haut.length ? `<section><h2>${L('Closest to your description')}</h2><ol class="proches">${haut.map((f) => `<li><a href="#/film/${f.id}">${affiche(f, 'w185')}<span><b>${esc(f.t)}</b><small>${[f.y, f.g.slice(0, 3).map(gl).join(', '), f.v && `${n1(f.v)} / 10`].filter(Boolean).map(esc).join(' · ')}</small><span class="extrait" data-extrait="${f.id}"></span></span></a></li>`).join('')}</ol><p class="exp">${L('Add a detail: a place, a job, an object, an actor or a decade.')}</p></section>` : ''}${bloc(L('Other possibilities'), reste)}`
+      : `<div class="vide"><h2>${L('No film matches')}</h2><p>${L('Add a detail: a place, a job, an object, an actor or a decade.')}</p><button class="btn plein" type="button" data-ajout="${esc(q)}">${L('Add it myself')}</button></div>`;
+    g.replaceWith(z); if (!total) z.classList.remove('grille'), z.classList.add('trouvailles');
+    for (const f of haut) Promise.resolve(f.complet || completer(f)).then(() => { const n = $(`[data-extrait="${f.id}"]`, z); if (n) n.textContent = f.ov || ''; });
   }
 
   // ---------- Fiche d'un film ----------
