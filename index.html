@@ -28,28 +28,30 @@
   <!-- SEO:fin -->
 </head>
 <body>
-  <a class="evite" href="#vue">Skip to content</a>
+  <a class="evite" href="#vue" data-t>Skip to content</a>
   <header class="barre">
     <a class="logo" href="#/"><img src="icone.svg" alt="" width="34" height="34">Cinephile</a>
-    <nav aria-label="Main">
-      <a href="#/" data-nav=""><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
-      <a href="#/browse" data-nav="browse"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Browse</a>
-      <a href="#/pick" data-nav="pick"><svg viewBox="0 0 24 24"><path d="M3 9V6h18v3a3 3 0 0 0 0 6v3H3v-3a3 3 0 0 0 0-6zM14 6v12"/></svg>Pick for me</a>
-      <a href="#/rankings" data-nav="rankings"><svg viewBox="0 0 24 24"><path d="M4 20v-7h5v7M9.500 20V5h5v15M15 20v-10h5v10"/></svg>Rankings</a>
-      <a href="#/library" data-nav="library"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.500L6 20z"/></svg>My library</a>
+    <nav aria-label="Main" data-t-aria>
+      <a href="#/" data-nav=""><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span data-t>Home</span></a>
+      <a href="#/browse" data-nav="browse"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span data-t>Browse</span></a>
+      <a href="#/pick" data-nav="pick"><svg viewBox="0 0 24 24"><path d="M3 9V6h18v3a3 3 0 0 0 0 6v3H3v-3a3 3 0 0 0 0-6zM14 6v12"/></svg><span data-t>Pick for me</span></a>
+      <a href="#/rankings" data-nav="rankings"><svg viewBox="0 0 24 24"><path d="M4 20v-7h5v7M9.500 20V5h5v15M15 20v-10h5v10"/></svg><span data-t>Rankings</span></a>
+      <a href="#/library" data-nav="library"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.500L6 20z"/></svg><span data-t>My library</span></a>
     </nav>
+    <button class="btn langue" id="langue" type="button">FR</button>
     <button class="btn compte" id="compte" type="button">Sign in</button>
   </header>
-  <main id="vue" tabindex="-1"><p class="attente">Dimming the lights…</p></main>
+  <main id="vue" tabindex="-1"><p class="attente" data-t>Dimming the lights…</p></main>
   <footer class="pied">
     <p id="maj"></p>
-    <p>Film data and images from <a href="https://www.themoviedb.org/" rel="noopener" target="_blank">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability by <a href="https://www.justwatch.com/" rel="noopener" target="_blank">JustWatch</a>. Starting catalogue from <a href="https://www.wikidata.org/" rel="noopener" target="_blank">Wikidata</a>.</p>
-    <p><a href="https://nguyenlamha26-design.github.io/univers-creatif/">Part of Lam Ha’s creative universe</a></p>
+    <p data-pied>Film data and images from <a href="https://www.themoviedb.org/" rel="noopener" target="_blank">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability by <a href="https://www.justwatch.com/" rel="noopener" target="_blank">JustWatch</a>. Starting catalogue from <a href="https://www.wikidata.org/" rel="noopener" target="_blank">Wikidata</a>.</p>
+    <p><a href="https://nguyenlamha26-design.github.io/univers-creatif/" data-t>Part of Lam Ha’s creative universe</a></p>
   </footer>
-  <dialog id="fiche" aria-label="Film details"></dialog>
+  <dialog id="fiche" aria-label="Film details" data-t-aria></dialog>
   <dialog id="boite"></dialog>
   <div id="annonce" role="status" aria-live="polite"></div>
   <noscript><p class="attente">Cinephile needs JavaScript to show its films.</p></noscript>
+  <script src="i18n.js"></script>
   <script src="compte.js"></script>
   <script src="app.js"></script>
 </body>

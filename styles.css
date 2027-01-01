@@ -29,7 +29,8 @@ button { cursor: pointer; }
 .barre nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; color: var(--doux); text-decoration: none; font-weight: 600; white-space: nowrap; }
 .barre nav a:hover { color: var(--toile); } .barre nav a[aria-current] { color: var(--toile); background: var(--fauteuil); }
 .barre nav svg { display: none; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.compte { margin-left: auto; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .compte.la { border-color: var(--or); }
+.langue { margin-left: auto; min-width: 48px; padding-inline: 10px; } @media (min-width: 900px) { .barre .langue + .compte { margin-left: -14px; } } @media (max-width: 899px) { .barre .langue + .compte { margin-left: 8px; } }
+.compte { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .compte.la { border-color: var(--or); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; border-radius: 8px; border: 1px solid #6b5057; background: transparent; font-weight: 600; text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--fauteuil); } .btn.plein { background: var(--velours); border-color: var(--velours); color: #fff; } .btn.plein:hover { background: var(--velours-v); }
