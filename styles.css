@@ -152,3 +152,6 @@ dialog { border: 1px solid var(--trait); background: var(--salle); color: var(--
 .extrait { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: .93rem; line-height: 1.45; }
 select.langue { appearance: none; width: 50px; min-width: 0; padding: 0; text-align: center; text-align-last: center; background-image: none; }
 @media (max-width: 480px) { .barre { gap: 8px; } .barre .langue + .compte { margin-left: 0; padding-inline: 13px; } }
+
+/* Séries */
+.genre-s { font-style: normal; font-weight: 700; color: var(--or); } .criteres fieldset[hidden] { display: none; }

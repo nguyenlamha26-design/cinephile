@@ -34,7 +34,7 @@ globalThis.Recherche = (() => {
     return { n: listes.length, mots: coder(c) };
   }
 
-  // Idées : anglais ; français ; vietnamien ; effet (g: genre, l: langue du film). Un mot d'une colonne fait chercher toute la colonne anglaise.
+  // Idées : anglais ; français ; vietnamien ; effet (g: genre, l: langue du film, z: série). Un mot d'une colonne fait chercher toute la colonne anglaise.
   const IDEES = `
 dream, dreams, subconscious, nightmare, dreaming; reve, reves, rever, songe, cauchemar, inconscient; giấc mơ, ác mộng, nằm mơ
 thief, robbery, heist, burglar, steal, stealing, theft; voleur, voleurs, vol, cambriolage, braquage, voler, cambrioleur; tên trộm, kẻ trộm, ăn trộm, vụ cướp, cướp ngân hàng
@@ -228,6 +228,7 @@ science fiction, sci fi, scifi; science fiction; khoa học viễn tưởng, vi�
 biography, based on true story, biopic, true story; histoire vraie, biographie, biopic, fait vecu; có thật, câu chuyện có thật, tiểu sử
 based on novel or book; roman, adapte d un livre; chuyển thể
 plot twist, twist ending; retournement, revirement; bất ngờ
+tv series, sitcom, miniseries; serie tele, series tele, mini serie, feuilleton, serie, series, tv show; phim bộ, phim truyền hình, phim dài tập; z:1
 korean; coreen, coreenne, coree; hàn quốc; l:ko
 japanese; japonais, japonaise; nhật bản, phim nhật; l:ja
 french; francais, francaise; phim pháp, nước pháp; l:fr
@@ -254,7 +255,7 @@ indian, bollywood; indien, indienne, bollywood; ấn độ; l:hi`.trim().split('
   const REGLAGES = { base: 0.3, puissance: 1, renom: 1 };
   function chercher(question, langue, index, films, reglages = REGLAGES) {
     const lg = langueDe(question, langue) || langue, brut = ' ' + question.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ', plat = ' ' + net(question) + ' ', N = films.length;
-    const jetons = net(question).split(' ').filter(Boolean), groupeDe = new Array(jetons.length).fill(-1), groupes = [], effets = { g: new Set(), l: new Set() };
+    const jetons = net(question).split(' ').filter(Boolean), groupeDe = new Array(jetons.length).fill(-1), groupes = [], effets = { g: new Set(), l: new Set(), z: new Set() };
     const placer = (idee, phrase) => { const p = phrase.split(' '); for (let i = 0; i + p.length <= jetons.length; i++) if (p.every((m, k) => jetons[i + k] === m)) {
       let g = groupeDe.slice(i, i + p.length).find((x) => x >= 0); if (g === undefined) { g = groupes.length; groupes.push({ idees: new Set(), exacts: [], jetons: new Set() }); }
       for (let k = 0; k < p.length; k++) { groupeDe[i + k] = g; groupes[g].jetons.add(i + k); } groupes[g].idees.add(idee); return true; } return false; };
@@ -291,10 +292,10 @@ indian, bollywood; indien, indienne, bollywood; ấn độ; l:hi`.trim().split('
     for (let n = 0; n < N; n++) {
       if (!score[n]) continue; const f = films[n], part = total ? couvre[n] / total : 0; let s = score[n] * (reglages.base + part) ** reglages.puissance * (1 + reglages.renom * Math.log10(1 + (f.n || 0)) ** 2);
       if (annees) s *= f.y >= annees[0] && f.y <= annees[1] ? 1.5 : 0.5;
-      for (const g of effets.g) s *= f.g?.includes(g) ? 1.25 : 0.7; for (const l of effets.l) s *= (f.l || 'en') === l ? 1.8 : 0.4;
+      for (const g of effets.g) s *= f.g?.includes(g) ? 1.25 : 0.7; if (effets.z.size) s *= f.z ? 1.8 : 0.3; for (const l of effets.l) s *= (f.l || 'en') === l ? 1.8 : 0.4;
       o.push([n, s, part]);
     }
-    if (!o.length && (annees || effets.g.size || effets.l.size)) films.forEach((f, n) => { if ((!annees || (f.y >= annees[0] && f.y <= annees[1])) && [...effets.g].every((g) => f.g?.includes(g)) && [...effets.l].every((l) => (f.l || 'en') === l)) o.push([n, f.pond || f.v || 0, 1]); });
+    if (!o.length && (annees || effets.g.size || effets.l.size || effets.z.size)) films.forEach((f, n) => { if ((!annees || (f.y >= annees[0] && f.y <= annees[1])) && (!effets.z.size || f.z) && [...effets.g].every((g) => f.g?.includes(g)) && [...effets.l].every((l) => (f.l || 'en') === l)) o.push([n, f.pond || f.v || 0, 1]); });
     return o.sort((a, b) => b[1] - a[1]);
   }
   // Une description, ou un simple titre ? Trois mots pleins, ou deux qui forment une idée connue.

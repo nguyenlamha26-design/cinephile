@@ -10,7 +10,7 @@ window.Biblio = (() => {
   const lire = (k, d) => { try { const v = localStorage.getItem(P + k); return v == null ? (memoire[k] ?? d) : JSON.parse(v); } catch { return memoire[k] ?? d; } };
   const ecrire = (k, v) => { memoire[k] = v; try { if (v == null) localStorage.removeItem(P + k); else localStorage.setItem(P + k, JSON.stringify(v)); } catch { /* stockage plein ou bloqué : la mémoire suffit pour cette visite */ } };
 
-  // Entrée : { s: 'seen' | 'want', r: 0.5 à 5, n: avis, d: 'AAAA-MM-JJ', t/y: film hors catalogue, m: date de modification, x: 1 si retirée }
+  // Entrée : { s: 'seen' | 'want', r: 0.5 à 5, n: avis, d: 'AAAA-MM-JJ', t/y/z: titre hors catalogue (z: 1 pour une série), m: date de modification, x: 1 si retirée }
   const propre = (e) => {
     if (!e || typeof e !== 'object') return null;
     const o = { m: Number(e.m) || 0 };
@@ -20,7 +20,7 @@ window.Biblio = (() => {
     if (e.r >= 0.5 && e.r <= 5) o.r = Math.round(e.r * 2) / 2;
     if (typeof e.n === 'string' && e.n.trim()) o.n = e.n.slice(0, 1000);
     if (/^\d{4}-\d\d-\d\d$/.test(e.d)) o.d = e.d;
-    if (typeof e.t === 'string') { o.t = e.t.slice(0, 120); if (e.y >= 1880 && e.y <= 2100) o.y = Math.round(e.y); }
+    if (typeof e.t === 'string') { o.t = e.t.slice(0, 120); if (e.z) o.z = 1; if (e.y >= 1880 && e.y <= 2100) o.y = Math.round(e.y); }
     return o;
   };
   const nettoyer = (films) => { const o = {}; for (const [k, e] of Object.entries(films || {})) if (/^(\d{1,9}|x[a-z0-9]{4,20})$/.test(k)) { const p = propre(e); if (p) o[k] = p; } return o; };
