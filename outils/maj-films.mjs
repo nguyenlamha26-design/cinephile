@@ -15,7 +15,8 @@ const base = lire(path.join(ici, 'base.json'));
 const avant = lire(process.argv[2] || sortie);
 // Point de départ : catalogue précédent, complété par les films de base qui n'y seraient pas.
 const films = new Map(base.films.map((f) => [f.id, f]));
-for (const f of avant?.films || []) films.set(f.id, { ...films.get(f.id), ...f });
+const BANNIS = new Set([86331]); // films explicites passés à travers EXCLUS : retirés et jamais repris
+for (const f of avant?.films || []) if (!BANNIS.has(f.id)) films.set(f.id, { ...films.get(f.id), ...f });
 const renommee = lire(path.join(ici, 'renommee.json')) || {};
 let sagasFr = avant?.sagasFr || {};
 const ecrire = (o) => {
@@ -106,7 +107,7 @@ else {
       for (let page = 1; faits.size < but && page <= 160; page += 8) {
         const lots = []; await enParallele([0, 1, 2, 3, 4, 5, 6, 7], 8, async (k) => { lots[k] = (await tmdb('/discover/movie', { sort_by: 'vote_count.desc', include_adult: false, 'vote_count.gte': votes, 'with_runtime.gte': 60, 'primary_release_date.lte': jour, page: page + k, ...params }))?.results || []; });
         const l = lots.flat(); if (!l.length) break;
-        const ids = [...new Set(l.filter((r) => !r.adult && !faits.has(r.id) && !EXCLUS.test(r.title) && !EXCLUS.test(r.original_title)).map((r) => r.id))].slice(0, but - faits.size);
+        const ids = [...new Set(l.filter((r) => !r.adult && !BANNIS.has(r.id) && !faits.has(r.id) && !EXCLUS.test(r.title) && !EXCLUS.test(r.original_title)).map((r) => r.id))].slice(0, but - faits.size);
         await enParallele(ids, 12, async (id) => { const d = await tmdb(`/movie/${id}`, DETAILS); if (d && !d.adult) faits.set(id, fiche(d, { a: jour })); });
       }
     };
