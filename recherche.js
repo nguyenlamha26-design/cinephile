@@ -228,7 +228,7 @@ science fiction, sci fi, scifi; science fiction; khoa học viễn tưởng, vi�
 biography, based on true story, biopic, true story; histoire vraie, biographie, biopic, fait vecu; có thật, câu chuyện có thật, tiểu sử
 based on novel or book; roman, adapte d un livre; chuyển thể
 plot twist, twist ending; retournement, revirement; bất ngờ
-tv series, sitcom, miniseries; serie tele, series tele, mini serie, feuilleton, serie, series, tv show; phim bộ, phim truyền hình, phim dài tập; z:1
+tv series, sitcom, miniseries; serie tele, series tele, mini serie, feuilleton, serie, series; phim bộ, phim truyền hình, phim dài tập; z:1
 korean; coreen, coreenne, coree; hàn quốc; l:ko
 japanese; japonais, japonaise; nhật bản, phim nhật; l:ja
 french; francais, francaise; phim pháp, nước pháp; l:fr

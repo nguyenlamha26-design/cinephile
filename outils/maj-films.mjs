@@ -19,7 +19,7 @@ const base = lire(path.join(ici, 'base.json'));
 const avant = lire(process.argv[2] || path.join(ici, '..', 'complet.json'));
 // Point de départ : catalogue précédent, complété par les films de base qui n'y seraient pas.
 const films = new Map(base.films.map((f) => [f.id, f]));
-const BANNIS = new Set([86331]); // films explicites passés à travers EXCLUS : retirés et jamais repris
+const BANNIS = new Set([86331, ...[96444, 68005, 236338, 99071].map((id) => 500000000 + id)]); // films et séries explicites passés à travers EXCLUS : retirés et jamais repris
 for (const f of avant?.films || []) if (!BANNIS.has(f.id)) films.set(f.id, { ...films.get(f.id), ...f });
 const renommee = lire(path.join(ici, 'renommee.json')) || {}, renommeeSeries = lire(path.join(ici, 'renommee-series.json')) || {};
 const SERIE = 500000000;
