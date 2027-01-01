@@ -20,7 +20,10 @@
   const aNotes = films.some((f) => f.v), aOffres = films.some((f) => f.w?.length);
   // Note pondérée : un film peu voté est ramené vers la moyenne, pour que le classement ne soit pas faussé par trois votes.
   const notes = films.filter((f) => f.v), moyenne = notes.reduce((s, f) => s + f.v, 0) / (notes.length || 1);
+  // TMDB liste chaque formule à part (« Netflix Standard with Ads », « Crave Amazon Channel ») : on les regroupe par service.
+  const service = (w) => w.replace(/\s+(Amazon|Apple TV) Channel\s*$/i, '').replace(/\s+(Standard |Basic )?with Ads$/i, '').replace(/^Paramount(\+| Plus).*/, 'Paramount+').replace(/^(Club )?Illico\+?$/i, 'Illico+').replace(/^Disney Plus$/, 'Disney+').replace(/^Amazon Prime Video$/, 'Prime Video').replace(/^Crave en Fran[cç]ais$/i, 'Crave');
   for (const f of films) {
+    if (f.w) f.w = [...new Set(f.w.map(service))]; if (f.wr) f.wr = [...new Set(f.wr.map(service))];
     f.cle = norm([f.t, ...(f.alt || [])].join(' | ')); f.cleTout = f.cle + ' ' + norm([f.s, ...(f.dir || []), ...(f.cast || [])].join(' '));
     f.pond = f.v ? (f.n * f.v + 1000 * moyenne) / (f.n + 1000) : 0; f.f ||= 0;
   }
