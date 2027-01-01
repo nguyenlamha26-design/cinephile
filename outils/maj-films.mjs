@@ -1,9 +1,10 @@
 // Mise à jour quotidienne du catalogue avec TMDB (lancée par .github/workflows/publier.yml).
-//   TMDB_KEY=… node outils/maj-films.mjs [films.json précédent]
-// Écrit films.json (commun et anglais), films.fr.json (titres, résumés, affiches et bandes-annonces en français)
-// et complet.json (les deux réunis, gardé dans la branche « donnees » pour le lendemain). Sans clé, ou si TMDB ne répond pas, garde le catalogue précédent : le site ne casse jamais.
+//   TMDB_KEY=… node outils/maj-films.mjs [complet.json précédent]
+// Écrit films.json (index léger : tout ce qui sert à chercher, trier et choisir), films.fr.json (titres et affiches en français),
+// fiches/en|fr/<id modulo LOTS>.json (résumé, bande-annonce, location… chargés à l'ouverture d'un film)
+// et complet.json (tout réuni, gardé dans la branche « donnees » pour le lendemain). Sans clé, ou si TMDB ne répond pas, garde le catalogue précédent : le site ne casse jamais.
 //  - 1000 films de départ (outils/base.json) : affiche, résumé, notes, acteurs, bande-annonce, plateformes au Canada ;
-//  - complément jusqu'à CIBLE films : 200 films de langue française, puis les films les plus votés au monde ;
+//  - complément jusqu'à CIBLE films : cinéma francophone et vietnamien, puis les films les plus votés au monde ;
 //  - nouveautés : films en salle, populaires ou récents assez votés, et suites des sagas déjà présentes.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,28 +13,48 @@ import { fileURLToPath } from 'node:url';
 const ici = path.dirname(fileURLToPath(import.meta.url)), sortie = path.join(ici, '..', 'films.json');
 const lire = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const base = lire(path.join(ici, 'base.json'));
-const avant = lire(process.argv[2] || sortie);
+const avant = lire(process.argv[2] || path.join(ici, '..', 'complet.json'));
 // Point de départ : catalogue précédent, complété par les films de base qui n'y seraient pas.
 const films = new Map(base.films.map((f) => [f.id, f]));
 const BANNIS = new Set([86331]); // films explicites passés à travers EXCLUS : retirés et jamais repris
 for (const f of avant?.films || []) if (!BANNIS.has(f.id)) films.set(f.id, { ...films.get(f.id), ...f });
 const renommee = lire(path.join(ici, 'renommee.json')) || {};
 let sagasFr = avant?.sagasFr || {};
+const LOTS = 200;
+// Autres titres utiles à la recherche : sans doublon, sans ceux écrits dans un alphabet que personne ne tapera ici.
+const plat = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '');
+const autres = (f) => { const vus = new Set([plat(f.t), plat(f.fr?.t), '']), l = (f.alt || []).filter((t) => { const k = plat(t); return !vus.has(k) && vus.add(k); }).slice(0, 4); return l.length ? l : undefined; };
 const ecrire = (o) => {
   const a = path.dirname(sortie);
   fs.writeFileSync(path.join(a, 'complet.json'), JSON.stringify({ ...o, sagasFr }));
-  fs.writeFileSync(sortie, JSON.stringify({ ...o, films: o.films.map(({ fr, ...f }) => f) }));
-  const fr = Object.fromEntries(o.films.filter((f) => f.fr).map((f) => [f.id, f.fr]));
+  // Genres et plateformes sont numérotés : l'index reste léger avec 10 000 films.
+  const genres = [], plates = [], num = (l, v) => { const i = l.indexOf(v); return i < 0 ? l.push(v) - 1 : i; };
+  fs.writeFileSync(sortie, JSON.stringify({ maj: o.maj, source: o.source, lots: LOTS, genres, plates, films: o.films.map((f) => ({
+    id: f.id, t: f.t, y: f.y, d: f.d, r: f.r, g: (f.g || []).map((g) => num(genres, g)), s: f.s, dir: f.dir, cast: f.cast?.slice(0, 5), alt: autres(f),
+    f: f.f, p: f.p, v: f.v, n: f.n, pop: f.pop, w: f.w?.length ? f.w.map((w) => num(plates, w)) : undefined, x: f.x })) }));
+  fs.rmSync(path.join(a, 'fiches'), { recursive: true, force: true });
+  for (const langue of ['en', 'fr']) {
+    const lots = Array.from({ length: LOTS }, () => ({})), fr = langue === 'fr';
+    for (const f of o.films) lots[f.id % LOTS][f.id] = { cast: f.cast, b: f.b, ov: (fr && f.fr?.ov) || f.ov, tag: (fr && f.fr?.tag) || f.tag, tr: (fr && f.fr?.tr) || f.tr, wr: f.wr?.length ? f.wr : undefined, wl: f.wl, i: f.i };
+    fs.mkdirSync(path.join(a, 'fiches', langue), { recursive: true });
+    lots.forEach((l, i) => fs.writeFileSync(path.join(a, 'fiches', langue, i + '.json'), JSON.stringify(l)));
+  }
+  const fr = Object.fromEntries(o.films.filter((f) => f.fr?.t || f.fr?.p).map((f) => [f.id, { t: f.fr.t, p: f.fr.p }]));
   // Aucune donnée française (pas de clé) : on garde les titres de départ livrés avec le site.
   if (Object.keys(fr).length) fs.writeFileSync(path.join(a, 'films.fr.json'), JSON.stringify({ films: fr, sagas: sagasFr }));
 };
 const garder = (raison) => { console.log(`::warning::${raison} Catalogue précédent conservé.`); ecrire({ maj: avant?.maj || null, source: avant?.source || base.source, films: [...films.values()] }); };
 
 const CLE = (process.env.TMDB_KEY || '').trim();
-const PAYS = 'CA', MAX = 5000, VOTES_MIN = 300, CIBLE = 2104, FRANCOPHONES = 200;
-const DETAILS = { append_to_response: 'credits,videos,watch/providers,translations,images', include_image_language: 'fr', include_video_language: 'en,fr' };
+const PAYS = 'CA', MAX = 12000, VOTES_MIN = 200, CIBLE = 10000, FRANCOPHONES = 700, VIETNAMIENS = 100;
+const DETAILS = { append_to_response: 'credits,videos,watch/providers,translations,images,keywords,release_dates', include_image_language: 'fr', include_video_language: 'en,fr' };
 // Jamais ajoutés automatiquement : films dont le contenu sexuel ou la violence extrême n'a pas sa place dans des suggestions grand public.
 const EXCLUS = /^(Salò|Nymphomaniac|A Serbian Film|Love$|Caligula|Emmanuelle|The Human Centipede|Cannibal Holocaust|Irreversible|Irréversible|365 Days|The Next 365 Days|Ken Park|Shortbus|9 Songs|Antichrist)/i;
+// Même chose d'après TMDB lui-même : mots-clés et classement d'âge.
+const classements = (d, pays) => (d.release_dates?.results?.find((r) => r.iso_3166_1 === pays)?.release_dates || []).map((r) => r.certification);
+const convient = (d) => d && !d.adult && !BANNIS.has(d.id) && !EXCLUS.test(d.title) && !EXCLUS.test(d.original_title || '') && !classements(d, 'US').includes('NC-17')
+  && !(d.keywords?.keywords || []).some((k) => /softcore|hentai|pink film|pinku|unsimulated|sexploitation|erotic movie|erotica/i.test(k.name));
+const adulte = (d) => classements(d, 'US').some((c) => ['R', 'NC-17'].includes(c)) || classements(d, 'CA').some((c) => ['14A', '18A', 'R', 'A', '16+', '18+'].includes(c)); // jamais proposé pour « soirée en famille »
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 async function tmdb(chemin, params = {}, essai = 0) {
   const u = new URL('https://api.themoviedb.org/3' + chemin);
@@ -56,7 +77,7 @@ function fiche(d, ancien = {}) {
   const annonce = (l) => (d.videos?.results || []).filter((v) => v.site === 'YouTube' && v.type === 'Trailer' && (v.iso_639_1 || 'en') === l).sort((a, b) => (b.official - a.official) || (b.size - a.size))[0]?.key;
   // Français : titre et résumé du Québec s'ils existent, sinon ceux de France.
   const tr = (d.translations?.translations || []).filter((t) => t.iso_639_1 === 'fr').sort((a, b) => (b.iso_3166_1 === 'CA') - (a.iso_3166_1 === 'CA'));
-  const enFr = (c) => tr.map((t) => t.data?.[c]).find(Boolean);
+  const enFr = (c) => tr.map((t) => t.data?.[c]?.trim()).find((v) => v && /[\p{L}\p{N}]/u.test(v)); // TMDB contient des titres « vides » (une espace)
   const afficheFr = (d.images?.posters || []).filter((p) => p.iso_639_1 === 'fr').sort((a, b) => b.vote_count - a.vote_count || b.vote_average - a.vote_average)[0]?.file_path;
   const tFr = enFr('title') || (d.original_language === 'fr' ? d.original_title : undefined);
   const fr = { t: tFr !== d.title ? tFr : undefined, ov: enFr('overview'), tag: enFr('tagline'), p: afficheFr !== d.poster_path ? afficheFr : undefined, tr: annonce('fr') };
@@ -77,7 +98,7 @@ function fiche(d, ancien = {}) {
     p: d.poster_path || undefined, b: d.backdrop_path || undefined, ov: d.overview || undefined, tag: d.tagline || undefined,
     v: d.vote_count ? Math.round(d.vote_average * 10) / 10 : undefined, n: d.vote_count || undefined, pop: Math.round(d.popularity * 10) / 10,
     tr: annonce('en') || annonce('fr'), fr: Object.values(fr).some(Boolean) ? fr : undefined, w: noms([...(offres.flatrate || []), ...(offres.free || []), ...(offres.ads || [])]), wr: noms([...(offres.rent || []), ...(offres.buy || [])]).slice(0, 6), wl: offres.link,
-    a: ancien.a,
+    a: ancien.a, x: adulte(d) ? 1 : undefined,
   };
 }
 
@@ -96,27 +117,33 @@ else {
     // 2. Fiches complètes de tous les films connus et des nouveautés.
     const ids = [...films.keys(), ...[...nouveaux.keys()].slice(0, Math.max(0, MAX - films.size))];
     const faits = new Map(); let perdus = 0;
-    await enParallele(ids, 12, async (id) => {
+    await enParallele(ids, 16, async (id) => {
       const ancien = films.get(id) || { a: jour };
       const d = await tmdb(`/movie/${id}`, DETAILS);
       if (!d || d.adult) { perdus++; if (films.has(id) && !d) faits.set(id, ancien); return; }
-      faits.set(id, fiche(d, ancien));
+      if (films.has(id) || convient(d)) faits.set(id, fiche(d, ancien));
     });
     // 2 bis. Complément : cinéma francophone d'abord, puis les films les plus votés, jusqu'à CIBLE films.
-    const remplir = async (but, params, votes) => {
-      for (let page = 1; faits.size < but && page <= 160; page += 8) {
+    const remplir = async (nombre, params, votes) => {
+      const but = Math.min(CIBLE, faits.size + nombre);
+      for (let page = 1; faits.size < but && page <= 493; page += 8) {
         const lots = []; await enParallele([0, 1, 2, 3, 4, 5, 6, 7], 8, async (k) => { lots[k] = (await tmdb('/discover/movie', { sort_by: 'vote_count.desc', include_adult: false, 'vote_count.gte': votes, 'with_runtime.gte': 60, 'primary_release_date.lte': jour, page: page + k, ...params }))?.results || []; });
         const l = lots.flat(); if (!l.length) break;
-        const ids = [...new Set(l.filter((r) => !r.adult && !BANNIS.has(r.id) && !faits.has(r.id) && !EXCLUS.test(r.title) && !EXCLUS.test(r.original_title)).map((r) => r.id))].slice(0, but - faits.size);
-        await enParallele(ids, 12, async (id) => { const d = await tmdb(`/movie/${id}`, DETAILS); if (d && !d.adult) faits.set(id, fiche(d, { a: jour })); });
+        const ids = [...new Set(l.filter((r) => !r.adult && !faits.has(r.id)).map((r) => r.id))].slice(0, but - faits.size);
+        await enParallele(ids, 16, async (id) => { const d = await tmdb(`/movie/${id}`, DETAILS); if (convient(d)) faits.set(id, fiche(d, { a: jour })); });
       }
     };
-    if (faits.size < CIBLE) { await remplir(Math.min(CIBLE, faits.size + FRANCOPHONES), { with_original_language: 'fr' }, 150); await remplir(CIBLE, {}, 500); }
+    const combien = (l) => [...faits.values()].filter((f) => f.l === l).length;
+    if (faits.size < CIBLE) {
+      await remplir(Math.max(0, FRANCOPHONES - combien('fr')), { with_original_language: 'fr' }, 50);
+      await remplir(Math.max(0, VIETNAMIENS - combien('vi')), { with_original_language: 'vi' }, 5);
+      await remplir(CIBLE, {}, 100);
+    }
     // 3. Suites manquantes des sagas choisies (ex. un nouveau James Bond).
     const sagaDe = new Map(); for (const f of faits.values()) if (f.c && f.s) sagaDe.set(f.c, f.s);
     const suites = [];
     await enParallele([...sagaDe.keys()], 8, async (c) => { for (const p of (await tmdb(`/collection/${c}`))?.parts || []) if (!faits.has(p.id) && p.release_date && p.release_date <= jour && p.vote_count >= 100) suites.push(p.id); });
-    await enParallele(suites.slice(0, Math.max(0, MAX - faits.size)), 12, async (id) => { const d = await tmdb(`/movie/${id}`, DETAILS); if (d && !d.adult) faits.set(id, fiche(d, { a: jour })); });
+    await enParallele(suites.slice(0, Math.max(0, MAX - faits.size)), 16, async (id) => { const d = await tmdb(`/movie/${id}`, DETAILS); if (convient(d)) faits.set(id, fiche(d, { a: jour })); });
     // 4. Un film sans saga prend celle de sa collection TMDB, si elle compte au moins deux films ici.
     const parCol = {}; for (const f of faits.values()) if (f.c) (parCol[f.c] ??= []).push(f);
     for (const f of faits.values()) { if (!f.s && f.c && parCol[f.c].length > 1) f.s = sagaDe.get(f.c) || f.cn; delete f.cn; }

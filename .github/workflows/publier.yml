@@ -45,7 +45,7 @@ jobs:
       - name: Préparer le site
         run: |
           mkdir _site
-          cp -r index.html styles.css app.js i18n.js compte.js films.json films.fr.json icone.svg sitemap.xml .nojekyll _site/
+          cp -r index.html styles.css app.js i18n.js compte.js films.json films.fr.json fiches icone.svg sitemap.xml .nojekyll _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

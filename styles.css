@@ -133,3 +133,12 @@ dialog { border: 1px solid var(--trait); background: var(--salle); color: var(--
   .liste a { gap: 10px; padding: 9px 2px; } .liste .et { display: none; } .no { font-size: 1.3rem; } .progres section { grid-template-columns: 1fr; gap: 10px; } .graphe dl div { grid-template-columns: 7em 1fr; } .chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Classement de A à Z */
+.lettres { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 6px; } .lettres[hidden] { display: none; }
+.lettres button { flex: 0 0 auto; min-width: 38px; min-height: 44px; padding: 0 9px; background: none; border: 0; border-radius: 8px; color: var(--doux); font: inherit; font-weight: 700; cursor: pointer; }
+.lettres button:hover:not(:disabled) { background: var(--fauteuil); color: var(--toile); } .lettres button[aria-pressed=true] { background: var(--or); color: var(--noir); } .lettres button:disabled { opacity: .3; cursor: default; }
+.grille .lettre { grid-column: 1 / -1; margin: 18px 0 -6px; padding-bottom: 6px; border-bottom: 1px solid var(--trait); color: var(--or); font-size: 1.9rem; } .grille .lettre:first-child { margin-top: 0; }
+.resume.attend { min-height: 5em; }
+@media (min-width: 861px) { .lettres { flex-wrap: nowrap; gap: 2px; } .lettres button { flex: 1 1 0; min-width: 0; padding: 0; } .lettres button:first-child { flex: 0 0 auto; padding: 0 12px; } }
+@media (max-width: 860px) { .lettres { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--bord)); padding-inline: var(--bord); } .lettres button { min-width: 44px; } }
